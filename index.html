@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="reva-logo.png">
 <title>AIU 40th South West Zone UNIFEST – Contingent Registration</title>
 <style>
-:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mut:#6b6a66;--line:#e3e1da;--acc:#1f4e79;--ok:#2e7d4f;--warn:#b26a00;--bad:#b3261e}
+:root{--bg:#faf7f3;--card:#fff;--ink:#1d1d1b;--mut:#6b6a66;--line:#ece3d9;--acc:#F58220;--acc2:#c4610c;--dark:#1c1c1c;--ok:#2e7d4f;--warn:#b26a00;--bad:#b3261e}
 *{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:var(--acc);color:#fff;padding:16px 22px}header h1{margin:0;font-size:18px}header p{margin:2px 0 0;opacity:.85;font-size:12.5px}
+header{background:var(--dark);color:#fff;padding:16px 22px;border-bottom:5px solid var(--acc)}.brand{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.brand img{height:62px;width:auto}.brand .t{flex:1;min-width:220px}header h1 b{color:var(--acc)}header h1{margin:0;font-size:18px}header p{margin:2px 0 0;opacity:.85;font-size:12.5px}
 main{max-width:1200px;margin:0 auto;padding:18px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}.stat b{font-size:22px;display:block}.stat span{color:var(--mut);font-size:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}.stat{border-top:3px solid var(--acc)!important}.stat b{font-size:22px;display:block}.stat span{color:var(--mut);font-size:12px}
 .stat.bad{border-color:var(--bad)}.stat.bad b{color:var(--bad)}
 .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tabs button{border:1px solid var(--line);background:#fff;padding:7px 14px;border-radius:6px;cursor:pointer}.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 section{display:none}section.on{display:block}
@@ -17,9 +18,9 @@ h2{font-size:15px;margin:0 0 10px}
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:#faf9f6;font-weight:600;color:#444}
 input,select{font:inherit;padding:6px 8px;border:1px solid #ccc;border-radius:5px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button.b{background:var(--acc);color:#fff;border:0;padding:7px 12px;border-radius:5px;cursor:pointer}button.g{background:#fff;color:var(--acc);border:1px solid var(--acc);padding:6px 10px;border-radius:5px;cursor:pointer}
+button.b{background:var(--acc);color:#fff;border:0;padding:7px 12px;border-radius:5px;cursor:pointer}button.g{background:#fff;color:var(--acc2);border:1px solid var(--acc);padding:6px 10px;border-radius:5px;cursor:pointer}
 button.x{background:none;border:0;color:var(--bad);cursor:pointer;font-size:15px}
-.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11.5px;margin:2px 3px 2px 0;background:#eef2f7}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11.5px;margin:2px 3px 2px 0;background:#f1ede8}
 .pill.p{background:#fff2df}.pill button{border:0;background:none;color:var(--bad);cursor:pointer;padding:0 0 0 4px}
 .ok{color:var(--ok);font-weight:600}.full{color:var(--warn);font-weight:600}.over{color:var(--bad);font-weight:700}
 #msg{position:fixed;bottom:16px;right:16px;max-width:380px;padding:10px 14px;border-radius:6px;color:#fff;display:none;z-index:9}
@@ -27,7 +28,7 @@ button.x{background:none;border:0;color:var(--bad);cursor:pointer;font-size:15px
 .qa{display:flex;flex-direction:column;gap:4px;margin-top:4px;align-items:flex-start}.slot{display:flex;gap:4px;flex-wrap:wrap}.slot select:first-child{max-width:180px}.qa input{width:200px}
 
 @media(max-width:720px){
- header{padding:12px 14px}header h1{font-size:15px!important}#sync{float:none!important;display:inline-block;margin-bottom:6px}
+ header{padding:12px 14px}.brand img{height:44px}header h1{font-size:15px!important}#sync{float:none!important;display:inline-block;margin-bottom:6px}
  main{padding:10px}
  .stats{grid-template-columns:1fr 1fr;gap:6px}.stat{padding:8px}.stat b{font-size:18px}
  .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}.tabs button{flex:none;padding:10px 12px}
@@ -50,8 +51,8 @@ button.x{background:none;border:0;color:var(--bad);cursor:pointer;font-size:15px
 }
 @media print{header,.tabs,.noprint{display:none}section{display:block!important}}
 </style></head><body>
-<header><span id="sync" style="float:right;font-size:12px;background:#fff3;padding:3px 10px;border-radius:10px">Connecting…</span><h1 style="font-size:22px;margin-bottom:4px">REVA University, Bengaluru — Contingent</h1><h1>AIU's 40th Inter-University South West Zone Youth Festival (UNIFEST) 2026-27</h1>
-<p>KALAKUMBH 2027 · Host: Sandip University, Nashik · 03–07 Feb 2027 · Contingent registration tracker (as per Kalakumbh 2027 rule book)</p></header>
+<header><div class="brand"><img src="reva-logo.png" alt="REVA University, Bengaluru"><div class="t"><span id="sync" style="float:right;font-size:12px;background:#ffffff22;padding:3px 10px;border-radius:10px">Connecting…</span><h1 style="font-size:21px;margin-bottom:4px"><b>Contingent Registration</b></h1><h1>AIU's 40th Inter-University South West Zone Youth Festival (UNIFEST) 2026-27</h1>
+<p>KALAKUMBH 2027 · Host: Sandip University, Nashik · 03–07 Feb 2027 · As per Kalakumbh 2027 rule book</p></div></div></header>
 <main>
 <div id="banner" style="display:none;background:#b3261e;color:#fff;padding:12px 14px;border-radius:8px;margin-bottom:12px;font-weight:600"></div>
 <div class="stats" id="stats"></div>
@@ -193,7 +194,7 @@ function render(){derive();const c=counts(),g=S.cfg;
    h+=`<div class="slot">${sel}<input id="${id}" class="q${k}" list="dl${slot}" value="${esc(keep)}" placeholder="or type new: ${lab} ${n} of ${lim}" onkeydown="if(event.key==='Enter')quick(${e.id},'${slot}')">${slot==="A"?`<select id="r${id}"><option value="Student"${rk==="Student"?" selected":""}>Student</option><option value="Professional Accompanist"${rk!=="Student"?" selected":""}>Professional</option></select>`:""}</div>`}
   return`<div class="noprint qa">${h}<button class="g" onclick="quick(${e.id},'${slot}')">Add ${slot==="P"?"participants":"accompanists"}</button></div>`};
  const fid=document.activeElement?.id,fs=document.activeElement?.selectionStart;
- let cat="";$("#eTable tbody").innerHTML=S.events.map(e=>{let h="";if(e.cat!==cat){cat=e.cat;h=`<tr><th colspan="6" style="background:#eef2f7">${cat}</th></tr>`}
+ let cat="";$("#eTable tbody").innerHTML=S.events.map(e=>{let h="";if(e.cat!==cat){cat=e.cat;h=`<tr><th colspan="6" style="background:#fde9d7;color:#7a3a05">${cat}</th></tr>`}
   const pc=e.P.length===e.p?'ok':e.P.length?'full':'note',ac=!e.a?'':e.A.length===e.a?'ok':'full';const stt=e.P.length>e.p||e.A.length>e.a?'<span class="over">Over limit</span>':`<span class="${pc}">P ${e.P.length}/${e.p}</span>`+(e.a?`<br><span class="${ac}">A ${e.A.length}/${e.a}</span>`:'');
   return h+`<tr class="ev"><td data-l="">${esc(e.name)}</td><td data-l="P limit">${e.p}</td><td data-l="Participants">${pills(e,"P")}${pick(e,"P")}</td><td data-l="A limit">${e.a||"—"}</td><td data-l="Accompanists">${e.a?pills(e,"A")+pick(e,"A"):"Not allowed"}</td><td data-l="Status">${stt}</td></tr>`}).join("");
  if(fid&&/^q/.test(fid)){const el=document.getElementById(fid);if(el){el.focus();try{el.setSelectionRange(fs,fs)}catch(e){}}}
