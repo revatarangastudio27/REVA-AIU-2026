@@ -9,7 +9,7 @@
 header{background:var(--dark);color:#fff;padding:16px 22px;border-bottom:5px solid var(--acc)}.brand{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.brand img{height:62px;width:auto}.brand .t{flex:1;min-width:220px}header h1 b{color:var(--acc)}header h1{margin:0;font-size:18px}header p{margin:2px 0 0;opacity:.85;font-size:12.5px}
 main{max-width:1200px;margin:0 auto;padding:18px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}.stat{border-top:3px solid var(--acc)!important}.stat b{font-size:22px;display:block}.stat span{color:var(--mut);font-size:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}.stat{border-top:3px solid var(--acc)!important;text-align:left;font:inherit;color:inherit;cursor:pointer;position:relative}.stat:hover{box-shadow:0 2px 10px #f5822033}.stat.open{background:#fff4ea;border-color:var(--acc)}.stat i{display:block;font-style:normal;font-size:11.5px;color:var(--acc2);margin-top:4px}.dt th{background:#fde9d7}.scroll{overflow-x:auto}#detail h2{margin-top:4px}.stat b{font-size:22px;display:block}.stat span{color:var(--mut);font-size:12px}
 .stat.bad{border-color:var(--bad)}.stat.bad b{color:var(--bad)}
 .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tabs button{border:1px solid var(--line);background:#fff;padding:7px 14px;border-radius:6px;cursor:pointer}.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 section{display:none}section.on{display:block}
@@ -56,6 +56,7 @@ button.x{background:none;border:0;color:var(--bad);cursor:pointer;font-size:15px
 <main>
 <div id="banner" style="display:none;background:#b3261e;color:#fff;padding:12px 14px;border-radius:8px;margin-bottom:12px;font-weight:600"></div>
 <div class="stats" id="stats"></div>
+<div class="card" id="detail" style="display:none"></div>
 <div class="tabs noprint">
  <button data-t="roster" class="on">1. Contingent roster</button>
  <button data-t="events">2. Event entries</button>
@@ -181,9 +182,32 @@ function quick(ev,slot){const k=ev+slot,ins=[...document.querySelectorAll(".q"+k
  done.forEach(i=>i.value="");render();if(ok)toast(`${ok} added to ${S.events[ev].name}`+(msgs.length?" · "+msgs.join("; "):""),!!msgs.length);else if(msgs.length)toast(msgs.join("; "),1)}
 const evList=pid=>{const p=person(pid);if(!p)return[];return[...(p.P||[]).map(i=>S.events[i]?.name+" (P)"),...(p.A||[]).map(i=>S.events[i]?.name+" (A)")]};
 Object.assign(window,{delPerson,unassign,quick,setLim:(i,k,v)=>{S.lims[i]=[...(S.lims[i]||[DEF_EVENTS[i][2],DEF_EVENTS[i][3]])];S.lims[i][k==="p"?0:1]=Math.max(0,+v||0);putCfg()}});
+let OPEN=null;
+function openStat(k){OPEN=OPEN===k?null:k;render();if(OPEN)setTimeout(()=>$("#detail").scrollIntoView({behavior:"smooth",block:"nearest"}),30)}
+function renderDetail(c){const d=$("#detail");if(!OPEN){d.style.display="none";d.innerHTML="";return}
+ const g=S.cfg,roleOf={Student:"Student","Professional Accompanist":"Professional","Team Manager":"Team manager","SWO / Dean-Director SW":"SWO / Dean SW"};
+ const evs=p=>evList(p.id).map(x=>`<span class="pill">${esc(x)}</span>`).join("")||'<span class="note">—</span>';
+ const table=(list,title,empty)=>`<h2>${title} <span class="note">(${list.length})</span></h2>`+(list.length?`<div class="scroll"><table class="dt"><thead><tr><th>#</th><th>Name</th><th>Role</th><th>G</th><th>ID</th><th>Phone</th><th>Events</th></tr></thead><tbody>${list.map((p,i)=>`<tr><td>${i+1}</td><td><b>${esc(p.name)}</b></td><td>${roleOf[p.role]||esc(p.role)}</td><td>${esc(p.gen)}</td><td>${esc(p.idn)}</td><td>${esc(p.ph)}</td><td>${evs(p)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="note">${empty}</p>`);
+ const R=r=>S.people.filter(p=>p.role===r);let h="";
+ if(OPEN==="all")h=table(S.people,"Whole contingent","No one registered yet.");
+ if(OPEN==="stu"){const st=R("Student");const part=st.filter(p=>(p.P||[]).length),acc=st.filter(p=>!(p.P||[]).length&&(p.A||[]).length),none=st.filter(p=>!(p.P||[]).length&&!(p.A||[]).length);
+  h=`<p class="note">Performing in at least one event: <b>${part.length}</b> · Only accompanying: <b>${acc.length}</b> · Not in any event yet: <b>${none.length}</b></p>`+table(st,"Students","No students added yet.")}
+ if(OPEN==="pro")h=table(R("Professional Accompanist"),"Professional accompanists"+(g.pro?` (limit ${g.pro})`:""),"No professional accompanists added yet.");
+ if(OPEN==="mgr")h=table(R("Team Manager"),`Team managers (limit ${g.mgr})`,"No team managers added yet.")+(R("Team Manager").length===2&&new Set(R("Team Manager").map(p=>p.gen)).size===1?'<p class="full">Both managers are the same gender. AIU prefers one male and one female manager.</p>':"");
+ if(OPEN==="swo")h=table(R("SWO / Dean-Director SW"),`SWO / Dean–Director Student Welfare (limit ${g.swo})`,"Not added yet.");
+ if(OPEN==="seats"){const res=Math.max(0,g.mgr-c.mgr)+Math.max(0,g.swo-c.swo);
+  h=`<h2>Seats</h2><table class="dt"><tbody>${[["Maximum contingent",g.cap],["Students",c.stu],["Professional accompanists",c.pro],["Team managers",c.mgr],["SWO / Dean SW",c.swo],["<b>Registered</b>","<b>"+c.total+"</b>"],["Kept free for officials not yet added",res],["<b>Seats left for students & accompanists</b>","<b>"+Math.max(0,g.cap-c.total-res)+"</b>"]].map(r=>`<tr><td>${r[0]}</td><td style="text-align:right">${r[1]}</td></tr>`).join("")}</tbody></table>`}
+ if(OPEN==="fee"){const f=n=>"₹"+n.toLocaleString("en-IN");
+  h=`<h2>Fee breakdown</h2><table class="dt"><tbody>${[["Students",c.stu],["Professional accompanists",c.pro],["Team managers",c.mgr],["SWO / Dean SW",c.swo]].map(r=>`<tr><td>${r[0]}</td><td style="text-align:right">${r[1]} × ₹3,500</td><td style="text-align:right">${f(r[1]*3500)}</td></tr>`).join("")}<tr><td>Caution money (refundable)</td><td></td><td style="text-align:right">₹5,000</td></tr><tr><td><b>Total payable</b></td><td style="text-align:right">${c.total} people</td><td style="text-align:right"><b>${f(c.total*3500+5000)}</b></td></tr></tbody></table><p class="note">As per the Kalakumbh 2027 rule book: ₹3,500 per head for participants, accompanists and officials, plus ₹5,000 refundable caution money.</p>`}
+ if(OPEN==="ev"){h=`<h2>All events</h2><div class="scroll"><table class="dt"><thead><tr><th>Event</th><th>Category</th><th>Participants</th><th>Accompanists</th><th>Status</th></tr></thead><tbody>${S.events.map(e=>{const nm=ids=>ids.map(id=>esc(person(id)?.name||"")).join(", ");const st=!e.P.length?'<span class="note">Not entered</span>':e.P.length===e.p?'<span class="ok">Full</span>':`<span class="full">${e.p-e.P.length} seat(s) left</span>`;
+  return`<tr><td><b>${esc(e.name)}</b></td><td>${e.cat}</td><td>${e.P.length}/${e.p}${e.P.length?"<br><span class='note'>"+nm(e.P)+"</span>":""}</td><td>${e.a?e.A.length+"/"+e.a+(e.A.length?"<br><span class='note'>"+nm(e.A)+"</span>":""):"—"}</td><td>${st}</td></tr>`}).join("")}</tbody></table></div>`}
+ if(OPEN==="idle")h=table(S.people.filter(p=>(p.role==="Student"||p.role==="Professional Accompanist")&&!(p.P||[]).length&&!(p.A||[]).length),"Students & accompanists not in any event yet","Everyone is in at least one event.")+'<p class="note">Add them to an event from the <b>2. Event entries</b> tab using "Choose existing ▾".</p>';
+ d.innerHTML=`<button type="button" class="g" style="float:right;width:auto" onclick="openStat('${OPEN}')">Close ✕</button>`+h;d.style.display="block"}
+window.openStat=openStat;
 function render(){derive();const c=counts(),g=S.cfg;
- const st=[["Total contingent",`${c.total} / ${g.cap}`,c.total>g.cap],["Students",c.stu],["Prof. accompanists",g.pro?`${c.pro} / ${g.pro}`:c.pro,g.pro&&c.pro>g.pro],["Team managers",`${c.mgr} / ${g.mgr}`],["SWO / Dean SW",`${c.swo} / ${g.swo}`],["Seats left",g.cap-c.total],["Fees (₹3,500/head + ₹5,000 caution)","₹"+(c.total*3500+5000).toLocaleString("en-IN")],["Events entered",`${c.entries} / ${S.events.length}`],["Not in any event",c.idle,c.idle>0]];
- $("#stats").innerHTML=st.map(s=>`<div class="stat ${s[2]?"bad":""}"><b>${s[1]}</b><span>${s[0]}</span></div>`).join("");
+ const st=[["all","Total contingent",`${c.total} / ${g.cap}`,c.total>g.cap],["stu","Students",c.stu],["pro","Prof. accompanists",g.pro?`${c.pro} / ${g.pro}`:c.pro,g.pro&&c.pro>g.pro],["mgr","Team managers",`${c.mgr} / ${g.mgr}`],["swo","SWO / Dean SW",`${c.swo} / ${g.swo}`],["seats","Seats left",g.cap-c.total],["fee","Fees (₹3,500/head + ₹5,000 caution)","₹"+(c.total*3500+5000).toLocaleString("en-IN")],["ev","Events entered",`${c.entries} / ${S.events.length}`],["idle","Not in any event",c.idle,c.idle>0]];
+ $("#stats").innerHTML=st.map(s=>`<button type="button" class="stat ${s[3]?"bad":""} ${OPEN===s[0]?"open":""}" onclick="openStat('${s[0]}')" aria-expanded="${OPEN===s[0]}"><b>${s[2]}</b><span>${s[1]}</span><i>${OPEN===s[0]?"Hide ▲":"View ▼"}</i></button>`).join("");
+ renderDetail(c);
  $("#pTable tbody").innerHTML=S.people.map((p,i)=>`<tr><td data-l="#">${i+1}</td><td data-l="Name"><b>${esc(p.name)}</b></td><td data-l="Role">${esc(p.role)}</td><td data-l="Gender">${esc(p.gen)}</td><td data-l="ID">${esc(p.idn)}</td><td data-l="Phone">${esc(p.ph)}</td><td data-l="Events">${evList(p.id).map(x=>`<span class="pill">${esc(x)}</span>`).join("")||(p.role==="Student"||p.role==="Professional Accompanist"?'<span class="full">none yet</span>':"—")}</td><td class="noprint" data-l="Remove"><button class="x" onclick="delPerson('${p.id}')">✕</button></td></tr>`).join("")||`<tr><td colspan="8" class="note">No one added yet.</td></tr>`;
  const stu=byRole("Student"),acc=S.people.filter(p=>p.role==="Student"||p.role==="Professional Accompanist");
  const pills=(e,slot)=>e[slot].map(id=>{const p=person(id);return`<span class="pill ${p.role!=="Student"?"p":""}">${esc(p.name)}${p.role!=="Student"?" (Pro)":""}<button class="noprint" onclick="unassign(${e.id},'${slot}','${p.id}')">✕</button></span>`}).join("");
