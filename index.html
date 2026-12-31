@@ -81,6 +81,13 @@ button.x{background:none;border:0;color:var(--bad);cursor:pointer;font-size:15px
   </details>
   <p class="note">Duplicate names or IDs are blocked. A student who performs in several events is added here once, then picked in each event — they count only once toward the 60.</p>
  </div>
+ <div class="card noprint"><h2>Officials coming</h2>
+  <div class="row">
+   <label>Team managers <select id="oMgr"></select></label>
+   <label>SWO / Dean-Director <select id="oSwo"></select></label>
+  </div>
+  <p class="note" id="oNote" style="margin-bottom:0"></p>
+ </div>
  <div class="card"><table id="pTable"><thead><tr><th>#</th><th>Name</th><th>Role</th><th>G</th><th>ID</th><th>Phone</th><th>Events (as P / A)</th><th class="noprint"></th></tr></thead><tbody></tbody></table></div>
 </section>
 
@@ -146,13 +153,19 @@ function counts(){const c={total:S.people.length,stu:byRole("Student").length,pr
  c.stuP=S.people.filter(p=>(p.P||[]).length).length;c.stuA=S.people.filter(p=>p.role==="Student"&&!(p.P||[]).length&&(p.A||[]).length).length;
  c.idle=S.people.filter(p=>(p.role==="Student"||p.role==="Professional Accompanist")&&!(p.P||[]).length&&!(p.A||[]).length).length;
  c.entries=S.events.filter(e=>e.P.length).length;return c}
+/* officials actually coming (never above the rule-book limit); seats of those not coming go to students / accompanists */
+const mgrMax=()=>Math.min(S.cfg.mgr,S.cfg.mgrOn??S.cfg.mgr),swoMax=()=>Math.min(S.cfg.swo,S.cfg.swoOn??S.cfg.swo);
+const reservedSeats=c=>Math.max(0,mgrMax()-c.mgr)+Math.max(0,swoMax()-c.swo);
+function setOfficials(k,v){const c=counts(),old=S.cfg[k];if(blocked()){render();return}S.cfg[k]=v;
+ if(c.total+reservedSeats(c)>S.cfg.cap){if(old===undefined)delete S.cfg[k];else S.cfg[k]=old;render();return toast("That seat is already used by a student or accompanist. Remove one person first.",1)}
+ putCfg()}
 function canAddRole(role){const c=counts(),g=S.cfg;
  if(c.total>=g.cap)return`Contingent is full (${g.cap}).`;
- if(role==="Team Manager"&&c.mgr>=g.mgr)return`Only ${g.mgr} team managers allowed.`;
- if(role==="SWO / Dean-Director SW"&&c.swo>=g.swo)return`Only ${g.swo} SWO / Dean-Director allowed.`;
+ if(role==="Team Manager"&&c.mgr>=mgrMax())return mgrMax()<g.mgr?`Team managers coming is set to ${mgrMax()}. Change it under "Officials coming" first.`:`Only ${g.mgr} team managers allowed.`;
+ if(role==="SWO / Dean-Director SW"&&c.swo>=swoMax())return swoMax()<g.swo?`SWO / Dean-Director coming is set to ${swoMax()}. Change it under "Officials coming" first.`:`Only ${g.swo} SWO / Dean-Director allowed.`;
  if(role==="Professional Accompanist"&&g.pro>0&&c.pro>=g.pro)return`Professional accompanist limit (${g.pro}) reached.`;
- const reserved=Math.max(0,g.mgr-c.mgr)+Math.max(0,g.swo-c.swo);
- if((role==="Student"||role==="Professional Accompanist")&&c.total+reserved>=g.cap)return`Remaining seats are reserved for ${reserved} official(s).`;
+ const reserved=reservedSeats(c);
+ if((role==="Student"||role==="Professional Accompanist")&&c.total+reserved>=g.cap)return`Remaining seats are reserved for ${reserved} official(s). If they are not coming, change "Officials coming" in the Contingent roster tab.`;
  return null}
 function newPerson(o){if(!DB){blocked();return{err:"Not connected to shared list"}}const name=String(o.name||"").trim().replace(/\s+/g," ");if(!name)return{err:"Empty name"};
  if(S.people.some(p=>nrm(p.name)===nrm(name)))return{err:`"${name}" is already registered`};
@@ -193,9 +206,9 @@ function renderDetail(c){const d=$("#detail");if(!OPEN){d.style.display="none";d
  if(OPEN==="stu"){const st=R("Student");const part=st.filter(p=>(p.P||[]).length),acc=st.filter(p=>!(p.P||[]).length&&(p.A||[]).length),none=st.filter(p=>!(p.P||[]).length&&!(p.A||[]).length);
   h=`<p class="note">Performing in at least one event: <b>${part.length}</b> · Only accompanying: <b>${acc.length}</b> · Not in any event yet: <b>${none.length}</b></p>`+table(st,"Students","No students added yet.")}
  if(OPEN==="pro")h=table(R("Professional Accompanist"),"Professional accompanists"+(g.pro?` (limit ${g.pro})`:""),"No professional accompanists added yet.");
- if(OPEN==="mgr")h=table(R("Team Manager"),`Team managers (limit ${g.mgr})`,"No team managers added yet.")+(R("Team Manager").length===2&&new Set(R("Team Manager").map(p=>p.gen)).size===1?'<p class="full">Both managers are the same gender. AIU prefers one male and one female manager.</p>':"");
- if(OPEN==="swo")h=table(R("SWO / Dean-Director SW"),`SWO / Dean–Director Student Welfare (limit ${g.swo})`,"Not added yet.");
- if(OPEN==="seats"){const res=Math.max(0,g.mgr-c.mgr)+Math.max(0,g.swo-c.swo);
+ if(OPEN==="mgr")h=table(R("Team Manager"),`Team managers (limit ${mgrMax()})`,"No team managers added yet.")+(R("Team Manager").length===2&&new Set(R("Team Manager").map(p=>p.gen)).size===1?'<p class="full">Both managers are the same gender. AIU prefers one male and one female manager.</p>':"");
+ if(OPEN==="swo")h=table(R("SWO / Dean-Director SW"),`SWO / Dean–Director Student Welfare (limit ${swoMax()})`,"Not added yet.");
+ if(OPEN==="seats"){const res=reservedSeats(c);
   h=`<h2>Seats</h2><table class="dt"><tbody>${[["Maximum contingent",g.cap],["Students",c.stu],["Professional accompanists",c.pro],["Team managers",c.mgr],["SWO / Dean SW",c.swo],["<b>Registered</b>","<b>"+c.total+"</b>"],["Kept free for officials not yet added",res],["<b>Seats left for students & accompanists</b>","<b>"+Math.max(0,g.cap-c.total-res)+"</b>"]].map(r=>`<tr><td>${r[0]}</td><td style="text-align:right">${r[1]}</td></tr>`).join("")}</tbody></table>`}
  if(OPEN==="fee"){const f=n=>"₹"+n.toLocaleString("en-IN");
   h=`<h2>Fee breakdown</h2><table class="dt"><tbody>${[["Students",c.stu],["Professional accompanists",c.pro],["Team managers",c.mgr],["SWO / Dean SW",c.swo]].map(r=>`<tr><td>${r[0]}</td><td style="text-align:right">${r[1]} × ₹3,500</td><td style="text-align:right">${f(r[1]*3500)}</td></tr>`).join("")}<tr><td>Caution money (refundable)</td><td></td><td style="text-align:right">₹5,000</td></tr><tr><td><b>Total payable</b></td><td style="text-align:right">${c.total} people</td><td style="text-align:right"><b>${f(c.total*3500+5000)}</b></td></tr></tbody></table><p class="note">As per the Kalakumbh 2027 rule book: ₹3,500 per head for participants, accompanists and officials, plus ₹5,000 refundable caution money.</p>`}
@@ -205,9 +218,13 @@ function renderDetail(c){const d=$("#detail");if(!OPEN){d.style.display="none";d
  d.innerHTML=`<button type="button" class="g" style="float:right;width:auto" onclick="openStat('${OPEN}')">Close ✕</button>`+h;d.style.display="block"}
 window.openStat=openStat;
 function render(){derive();const c=counts(),g=S.cfg;
- const st=[["all","Total contingent",`${c.total} / ${g.cap}`,c.total>g.cap],["stu","Students",c.stu],["pro","Prof. accompanists",g.pro?`${c.pro} / ${g.pro}`:c.pro,g.pro&&c.pro>g.pro],["mgr","Team managers",`${c.mgr} / ${g.mgr}`],["swo","SWO / Dean SW",`${c.swo} / ${g.swo}`],["seats","Seats left",g.cap-c.total],["fee","Fees (₹3,500/head + ₹5,000 caution)","₹"+(c.total*3500+5000).toLocaleString("en-IN")],["ev","Events entered",`${c.entries} / ${S.events.length}`],["idle","Not in any event",c.idle,c.idle>0]];
+ const st=[["all","Total contingent",`${c.total} / ${g.cap}`,c.total>g.cap],["stu","Students",c.stu],["pro","Prof. accompanists",g.pro?`${c.pro} / ${g.pro}`:c.pro,g.pro&&c.pro>g.pro],["mgr","Team managers",`${c.mgr} / ${mgrMax()}`,c.mgr>mgrMax()],["swo","SWO / Dean SW",`${c.swo} / ${swoMax()}`,c.swo>swoMax()],["seats","Seats left",g.cap-c.total],["fee","Fees (₹3,500/head + ₹5,000 caution)","₹"+(c.total*3500+5000).toLocaleString("en-IN")],["ev","Events entered",`${c.entries} / ${S.events.length}`],["idle","Not in any event",c.idle,c.idle>0]];
  $("#stats").innerHTML=st.map(s=>`<button type="button" class="stat ${s[3]?"bad":""} ${OPEN===s[0]?"open":""}" onclick="openStat('${s[0]}')" aria-expanded="${OPEN===s[0]}"><b>${s[2]}</b><span>${s[1]}</span><i>${OPEN===s[0]?"Hide ▲":"View ▼"}</i></button>`).join("");
  renderDetail(c);
+ const opts=(max,on,have)=>Array.from({length:max+1},(_,n)=>`<option value="${n}"${n===on?" selected":""}${n<have?" disabled":""}>${n===0?"0 – not coming":n}</option>`).join("");
+ $("#oMgr").innerHTML=opts(g.mgr,mgrMax(),c.mgr);$("#oSwo").innerHTML=opts(g.swo,swoMax(),c.swo);
+ const freed=g.mgr-mgrMax()+g.swo-swoMax(),left=Math.max(0,g.cap-c.total-reservedSeats(c));
+ $("#oNote").innerHTML=`If a manager or the SWO is not coming, reduce the number here and that seat opens for a student or accompanist. ${freed?`<b>${freed} official seat(s) released.</b> `:""}Seats open for students &amp; accompanists now: <b>${left}</b> (total stays within ${g.cap}).`;
  $("#pTable tbody").innerHTML=S.people.map((p,i)=>`<tr><td data-l="#">${i+1}</td><td data-l="Name"><b>${esc(p.name)}</b></td><td data-l="Role">${esc(p.role)}</td><td data-l="Gender">${esc(p.gen)}</td><td data-l="ID">${esc(p.idn)}</td><td data-l="Phone">${esc(p.ph)}</td><td data-l="Events">${evList(p.id).map(x=>`<span class="pill">${esc(x)}</span>`).join("")||(p.role==="Student"||p.role==="Professional Accompanist"?'<span class="full">none yet</span>':"—")}</td><td class="noprint" data-l="Remove"><button class="x" onclick="delPerson('${p.id}')">✕</button></td></tr>`).join("")||`<tr><td colspan="8" class="note">No one added yet.</td></tr>`;
  const stu=byRole("Student"),acc=S.people.filter(p=>p.role==="Student"||p.role==="Professional Accompanist");
  const pills=(e,slot)=>e[slot].map(id=>{const p=person(id);return`<span class="pill ${p.role!=="Student"?"p":""}">${esc(p.name)}${p.role!=="Student"?" (Pro)":""}<button class="noprint" onclick="unassign(${e.id},'${slot}','${p.id}')">✕</button></span>`}).join("");
@@ -231,6 +248,7 @@ function render(){derive();const c=counts(),g=S.cfg;
  if(!/^lim/.test(fid||""))$("#lTable tbody").innerHTML=S.events.map(e=>`<tr><td>${esc(e.name)}</td><td>${e.cat}</td><td><input id="limp${e.id}" type="number" min="0" value="${e.p}" style="width:60px" onchange="setLim(${e.id},'p',this.value)"></td><td><input id="lima${e.id}" type="number" min="0" value="${e.a}" style="width:60px" onchange="setLim(${e.id},'a',this.value)"></td></tr>`).join("")}
 ["cCap","cMgr","cSwo","cPro"].forEach(id=>$("#"+id).onchange=e=>{S.cfg[{cCap:"cap",cMgr:"mgr",cSwo:"swo",cPro:"pro"}[id]]=Math.max(0,+e.target.value||0);putCfg()});
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button,section").forEach(x=>x.classList.remove("on"));b.classList.add("on");$("#"+b.dataset.t).classList.add("on")});
+$("#oMgr").onchange=e=>setOfficials("mgrOn",+e.target.value);$("#oSwo").onchange=e=>setOfficials("swoOn",+e.target.value);
 $("#addP").onclick=addPerson;$("#pName").onkeydown=e=>{if(e.key==="Enter")addPerson()};$("#bulkAdd").onclick=bulkAdd;
 const cp=t=>{navigator.clipboard.writeText(t).then(()=>toast("Copied."),()=>toast("Copy blocked by browser.",1))};
 $("#csv").onclick=()=>{const rows=[["S.No","Name","Role","Gender","ID","Phone","Events"]].concat(S.people.map((p,i)=>[i+1,p.name,p.role,p.gen,p.idn,p.ph,evList(p.id).join("; ")]));cp(rows.map(r=>r.join("\t")).join("\n"))};
