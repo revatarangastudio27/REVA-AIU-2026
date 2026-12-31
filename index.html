@@ -81,7 +81,7 @@ button.x{background:none;border:0;color:var(--bad);cursor:pointer;font-size:15px
   </details>
   <p class="note">Duplicate names or IDs are blocked. A student who performs in several events is added here once, then picked in each event — they count only once toward the 60. If a team manager or the SWO is not added, students can use those seats.</p>
  </div>
- <div class="card"><table id="pTable"><thead><tr><th>#</th><th>Name</th><th>Role</th><th>G</th><th>ID</th><th>Phone</th><th>Events (as P / A)</th><th class="noprint"></th></tr></thead><tbody></tbody></table></div>
+ <div class="card"><div class="row noprint" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Registered people</h2><button class="b xl">Download Excel</button></div><table id="pTable"><thead><tr><th>#</th><th>Name</th><th>Role</th><th>G</th><th>ID</th><th>Phone</th><th>Events (as P / A)</th><th class="noprint"></th></tr></thead><tbody></tbody></table></div>
 </section>
 
 <section id="events">
@@ -92,7 +92,7 @@ button.x{background:none;border:0;color:var(--bad);cursor:pointer;font-size:15px
 
 <section id="summary">
  <div class="card"><h2>Category-wise summary</h2><div id="sumBox"></div></div>
- <div class="card noprint row"><button class="b" id="csv">Copy list (paste into Excel)</button><button class="g" id="exp">Copy backup</button><label class="g" style="display:inline-block">Restore from backup file <input type="file" id="imp" accept=".json,.txt" style="display:none"></label><button class="g" id="reset" style="color:var(--bad);border-color:var(--bad)">Clear all</button></div>
+ <div class="card noprint row"><button class="b xl">Download Excel</button><button class="g" id="csv">Copy list (paste into Excel)</button><button class="g" id="exp">Copy backup</button><label class="g" style="display:inline-block">Restore from backup file <input type="file" id="imp" accept=".json,.txt" style="display:none"></label><button class="g" id="reset" style="color:var(--bad);border-color:var(--bad)">Clear all</button></div>
 </section>
 
 <section id="rules"><div class="card"><h2>Limits applied (editable)</h2>
@@ -232,6 +232,26 @@ document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.que
 $("#addP").onclick=addPerson;$("#pName").onkeydown=e=>{if(e.key==="Enter")addPerson()};$("#bulkAdd").onclick=bulkAdd;
 const cp=t=>{navigator.clipboard.writeText(t).then(()=>toast("Copied."),()=>toast("Copy blocked by browser.",1))};
 $("#csv").onclick=()=>{const rows=[["S.No","Name","Role","Gender","ID","Phone","Events"]].concat(S.people.map((p,i)=>[i+1,p.name,p.role,p.gen,p.idn,p.ph,evList(p.id).join("; ")]));cp(rows.map(r=>r.join("\t")).join("\n"))};
+/* ---- Excel (.xlsx) download; the library loads only when first used ---- */
+let xlLib=null;
+const loadXl=()=>xlLib||(xlLib=new Promise((ok,no)=>{const s=document.createElement("script");s.src="xlsx.min.js";s.onload=()=>ok(window.XLSX);s.onerror=()=>{xlLib=null;s.remove();no(new Error("could not load the Excel tool, check your internet"))};document.head.appendChild(s)}));
+async function excel(){if(!S.people.length)return toast("No one is registered yet, so there is nothing to download.",1);
+ try{const X=await loadXl(),c=counts(),g=S.cfg,wb=X.utils.book_new(),nm=(p,k)=>(p[k]||[]).map(i=>S.events[i]?.name).filter(Boolean).join(", ");
+  const line={style:"thin",color:{rgb:"D9CFC4"}},border={top:line,bottom:line,left:line,right:line};
+  const sheet=(name,rows,widths,heads,filter)=>{const ws=X.utils.aoa_to_sheet(rows);ws["!cols"]=widths.map(w=>({wch:w}));
+   Object.keys(ws).filter(k=>k[0]!=="!").forEach(k=>{const r=X.utils.decode_cell(k).r,h=heads.includes(r);
+    ws[k].s=h?{font:{bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"C4610C"}},alignment:{vertical:"center",wrapText:true},border}:{alignment:{vertical:"top",wrapText:true,horizontal:ws[k].t==="n"?"center":"left"},border}});
+   if(filter)ws["!autofilter"]={ref:ws["!ref"]};X.utils.book_append_sheet(wb,ws,name)};
+  sheet("Contingent list",[["S.No","Name","Role","Gender","ID","Phone","Events as participant","Events as accompanist"]].concat(S.people.map((p,i)=>[i+1,p.name,p.role,p.gen||"",String(p.idn||""),String(p.ph||""),nm(p,"P"),nm(p,"A")])),[6,28,24,8,18,16,48,48],[0],true);
+  const ev=[["Event","Category","Name","Entered as","Role","Gender","ID","Phone"]];
+  S.events.forEach(e=>{const add=(ids,as)=>ids.forEach(id=>{const p=person(id);ev.push([e.name,e.cat,p.name,as,p.role,p.gen||"",String(p.idn||""),String(p.ph||"")])});add(e.P,"Participant");add(e.A,"Accompanist");if(!e.P.length&&!e.A.length)ev.push([e.name,e.cat,"Not entered","","","","",""])});
+  sheet("Event-wise list",ev,[40,12,28,14,24,8,18,16],[0],true);
+  const sum=[["Contingent","Count"],["Students",c.stu],["Professional accompanists",c.pro],["Team managers",c.mgr],["SWO / Dean SW",c.swo],["Total registered",c.total],["Maximum allowed",g.cap],["Seats left",g.cap-c.total],["Fees payable incl. Rs 5,000 caution money (Rs)",c.total*3500+5000],["Downloaded on",new Date().toLocaleString("en-IN")],[],["Event","Participants","Participant limit","Accompanists","Accompanist limit"]].concat(S.events.map(e=>[e.name,e.P.length,e.p,e.A.length,e.a]));
+  sheet("Summary",sum,[46,22,18,16,18],[0,11],false);
+  const d=new Date(),z=n=>String(n).padStart(2,"0");
+  X.writeFile(wb,`REVA_AIU_Contingent_${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.xlsx`);toast("Excel file downloaded.")}
+ catch(e){toast("Excel download failed: "+e.message,1)}}
+document.querySelectorAll(".xl").forEach(b=>b.onclick=excel);
 $("#exp").onclick=()=>cp(JSON.stringify({cfg:S.cfg,lims:S.lims,people:S.people}));
 $("#imp").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(async t=>{try{const d=JSON.parse(t);if(!Array.isArray(d.people))throw 0;
  for(const p of d.people){if(!S.people.some(x=>nrm(x.name)===nrm(p.name))){const q={id:p.id&&typeof p.id==="string"?p.id:uid(),name:String(p.name),role:p.role,gen:p.gen,idn:p.idn||"",ph:p.ph||"",P:p.P||[],A:p.A||[],t:p.t||Date.now()};await putP(q)}}
